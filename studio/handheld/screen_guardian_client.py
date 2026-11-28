@@ -9,7 +9,7 @@ import threading
 import time
 
 
-SOCKET_PATH = "/var/run/pocket-game-studio-display/guardian.sock"
+SOCKET_PATH = os.environ.get("POCKET_DISPLAY_STATE", "/var/run/pocket-game-studio-display") + "/guardian.sock"
 
 
 def request(action, *, path=SOCKET_PATH, timeout=5, **fields):

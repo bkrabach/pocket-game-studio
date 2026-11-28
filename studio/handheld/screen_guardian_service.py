@@ -12,7 +12,7 @@ import sys
 import time
 
 BASE = Path(__file__).resolve().parent
-STATE = Path("/var/run/pocket-game-studio-display")
+STATE = Path(os.environ.get("POCKET_DISPLAY_STATE", "/var/run/pocket-game-studio-display"))
 
 
 def identity(pid, script, procroot=Path("/proc")):

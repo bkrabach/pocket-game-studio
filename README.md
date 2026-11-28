@@ -14,9 +14,13 @@ Pocket Game Studio is an experimental studio for making games through conversati
 - Integration with the official Codex app server through the Amplifier Constellation shared adapter.
 - Reusable device integration source for input ownership, capture, pause, audio and display protection.
 
-This **development preview** installs the portable web studio on macOS or Linux. It includes a small generic controls playground. Bring your own account and create your own games. Device firmware provisioning, a consumer-ready two-screen launcher and game-specific test packs are outside this initial installer. The detailed [capability table](docs/status.md) distinguishes the preview from the intended product.
+This **development preview** includes a portable web studio for macOS/Linux and a native two-screen experience for the Anbernic RG DS Plus. It includes a small generic controls playground. Bring your own account and create your own games. The Anbernic package adds the native two-screen launcher and a card-backed Apps installer; see [handheld setup](docs/anbernic.md). Game-specific test packs remain separate. The detailed [capability table](docs/status.md) distinguishes the preview from the intended product.
 
-## Install the preview
+## Install on the handheld
+
+Follow [Anbernic setup](docs/anbernic.md) to install from Apps, connect your account and create games without a development computer. The installer keeps an existing installation and its games separate.
+
+## Install the portable preview
 
 Requirements are Python 3.11 or newer with venv support, internet for the installation, and macOS or Linux. Assisted creation additionally needs the official Codex CLI and a compatible signed-in account. Canvas playtests need Node 22 or newer and Chrome/Chromium. The application executes generated code as the account running it. Use a dedicated OS account or isolated development environment for experimentation.
 
@@ -42,7 +46,7 @@ As the team builds different games, it can extract useful mechanics, tools and a
 
 The studio owns the project, visible conversation, work queue, game library and feedback. Specialist goals and command receipts survive model turns. Codex runs locally as an official app-server process and accesses the model service through the user's selected account. The shared adapter handles engine operations and original artwork receipts. The application adds game tools and context. Subscription features and network access depend on the selected account.
 
-The Anbernic work informs the host contract and resource controls. The portable installer currently supplies a browser experience. Installing it alone does not establish physical controller, touchscreen, microphone or two-screen behavior on a new handheld.
+The Anbernic work informs the host contract and resource controls. Use the [Anbernic installer](docs/anbernic.md) for the native two-screen experience. The portable installer supplies the browser experience. Account features and native engine packages retain their own qualification requirements.
 
 ## Contributing
 

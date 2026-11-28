@@ -46,9 +46,9 @@ class StockEmulatorOwnership:
     """Do not replace stock power policy for applications that may grab evdev."""
 
     NAMES = frozenset(("drastic_oga", "retroarch", "ppsspp", "ppssppsdl", "ppssppqt"))
-    POCKET_SCRIPTS = frozenset(("/var/lib/pocket-game-studio/app/handheld/native.py",
+    POCKET_SCRIPTS = frozenset(("/mnt/pocket-game-studio/current/studio/handheld/native.py", "/var/lib/pocket-game-studio/app/handheld/native.py",
                                "/var/lib/pocket-game-studio-candidate/app/handheld/native.py"))
-    POCKET_RUN_ROOTS = (Path("/var/lib/pocket-game-studio/studio/native/runs"),
+    POCKET_RUN_ROOTS = (Path("/mnt/pocket-game-studio/data/studio/native/runs"), Path("/var/lib/pocket-game-studio/studio/native/runs"),
                         Path("/var/lib/pocket-game-studio-candidate/studio/native/runs"),
                         Path("/mnt/sdcard/.pocket-game-studio/studio/native/runs"))
 
@@ -474,7 +474,7 @@ def retire_startup_render(hardware, owner_probe):
         hardware.blank()
 
 
-def serve(directory, *, idle_seconds=90, group="pocketgamestudio"):
+def serve(directory, *, idle_seconds=90, group=os.environ.get("PGS_SERVICE_GROUP", "pgstudio")):
     if os.geteuid() != 0:
         raise RuntimeError("The independent display guardian must run as root")
     allowed_gid = grp.getgrnam(group).gr_gid
@@ -567,6 +567,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--state-dir", default="/var/run/pocket-game-studio-display")
     parser.add_argument("--idle-seconds", type=float, default=90)
-    parser.add_argument("--group", default="pocketgamestudio")
+    parser.add_argument("--group", default=os.environ.get("PGS_SERVICE_GROUP", "pgstudio"))
     args = parser.parse_args()
     serve(args.state_dir, idle_seconds=args.idle_seconds, group=args.group)

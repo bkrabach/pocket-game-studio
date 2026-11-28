@@ -6,7 +6,7 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-SUFFIXES = {'.py', '.js', '.cjs', '.html', '.css', '.gd', '.md', '.txt', '.yml', '.yaml'}
+SUFFIXES = {'.py', '.js', '.cjs', '.html', '.css', '.gd', '.md', '.txt', '.yml', '.yaml', '.sh'}
 NAMES = {'.gitignore', 'LICENSE'}
 PRIVATE_DIRS = {'.local', '.env', '.venv', 'venv', 'node_modules', 'data', 'secrets', 'reports', 'games'}
 PATTERNS = [

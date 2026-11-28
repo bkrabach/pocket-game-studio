@@ -29,7 +29,7 @@ class VolumeClosed(RuntimeError):
 
 class SystemVolume:
     def __init__(self, runner=subprocess.run, sender=request, *, autostart=True,
-                 lock_path="/var/run/pocket-game-studio-display/volume.lock", poll_seconds=1):
+                 lock_path=os.environ.get("POCKET_DISPLAY_STATE", "/var/run/pocket-game-studio-display") + "/volume.lock", poll_seconds=1):
         self.runner, self.sender = runner, sender
         self.requests = queue.Queue(maxsize=64)
         self.thread = None

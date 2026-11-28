@@ -1,6 +1,6 @@
 # Install the development preview
 
-The installer supports a user-owned macOS or Linux installation with Python 3.11+ and venv. It has no firmware or boot-service setup. Windows and a fresh Anbernic firmware installation are not qualified installation targets for this preview.
+The installer supports a user-owned macOS or Linux installation with Python 3.11+ and venv. It has no firmware or boot-service setup. Windows is not qualified. For the handheld, use the separate [Anbernic Apps installer](anbernic.md).
 
 ## Install and open
 
@@ -52,6 +52,6 @@ To remove the application, stop it and remove the chosen installation directory 
 
 ## Anbernic RG DS Plus
 
-The project began on this ARM64 Linux handheld. The repository includes reusable host integration source, and the product vision includes native controls, protected displays and two-screen play. Stock firmware, display ownership, audio services, filesystem space and engine compatibility need a device-specific installer and cold-start qualification. This preview does not apply the development unit's firmware configuration to another device.
+Use the [card-backed Anbernic installer](anbernic.md) for native controls, two screens, an Apps launcher and boot services. The portable commands above do not provision handheld firmware integration.
 
 The installer uses `uv` when available, otherwise Python’s `pip`. Both follow your package-index configuration. For an offline install, pre-cache the pinned dependency and pass `--adapter-file` with the official adapter archive; its release checksum is still verified.

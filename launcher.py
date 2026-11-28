@@ -12,7 +12,7 @@ import threading
 
 def environment(home):
     env = os.environ.copy()
-    env.update(PGS_CODEX_ROOT=str(home / 'providers/codex'),
+    env.update(PGS_HOME=str(home), PGS_CODEX_ROOT=str(home / 'providers/codex'),
                POCKET_AGENT_HOME=str(home / 'data/agent'),
                POCKET_STUDIO_HOME=str(home / 'data/studio'),
                POCKET_PLAY_SOCKET=str(home / 'data/studio/play.sock'),
