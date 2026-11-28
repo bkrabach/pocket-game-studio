@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#151522">
+  <title>Pocket Game Studio</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/studio.js"></script>
+</head>
+<body>
+  <header class="bar">
+    <div class="brand"><span class="logo" aria-hidden="true">✦</span> POCKET<span>ARCADE</span></div>
+    <nav aria-label="Studio">
+      <button id="studio-tab" aria-controls="studio" aria-pressed="true">Studio</button>
+      <button id="ideas-tab" aria-controls="ideas" aria-pressed="false">Idea board <span id="idea-count"></span></button>
+    </nav>
+  </header>
+  <main>
+    <div id="notice" role="status" hidden></div>
+    <div id="studio" class="layout">
+      <section class="panel arcade" aria-labelledby="game-title">
+        <div class="section-head">
+          <span class="label">PLAYTEST</span>
+          <label class="build-picker"><span>Build</span> <select id="versions" aria-label="Game build"></select></label>
+        </div>
+        <div class="screen">
+          <canvas id="game" width="480" height="320" tabindex="0" aria-label="Game field. Move with the arrow keys, gamepad, or touch."></canvas>
+          <iframe id="scripted-game" title="Game playfield" sandbox="allow-scripts" hidden></iframe>
+          <div id="cover" class="cover">
+            <span class="game-object" id="hero" aria-hidden="true">🪼</span>
+            <h1 id="game-title">Controls playground</h1>
+            <p id="tagline"></p>
+            <button class="play" id="play">▶ Play</button>
+          </div>
+          <div id="hud" aria-live="off" hidden></div>
+        </div>
+        <p class="hint">Move with the D-pad, arrow keys, or touch.</p>
+        <form id="feedback-form" class="feedback-form">
+          <label for="feedback">What would make this more fun?</label>
+          <div class="fieldline">
+            <input id="feedback" maxlength="1200" placeholder="More stars, fewer comets…" required>
+            <button id="feedback-mode" type="button">Say a change</button>
+            <button class="microphone-button" id="feedback-mic" type="button" aria-pressed="false" aria-label="Dictate playtest feedback" title="Dictate playtest feedback" hidden><span class="microphone-icon" aria-hidden="true"></span></button>
+            <button id="save-feedback" type="submit">Save idea</button>
+          </div>
+          <p class="voice-options" id="feedback-voice" aria-live="polite"></p>
+        </form>
+      </section>
+      <section class="panel designer" aria-labelledby="design-title">
+        <div class="section-head"><span class="label">GAME STUDIO</span><span class="online"><i></i> AI game partner</span></div>
+        <h2 id="design-title">Dream up<br>your next game<span>.</span></h2>
+        <div id="chat" class="chat" role="log" aria-live="polite" aria-relevant="additions text"></div>
+        <p id="setup-status" role="status" hidden>Set up your maker in the terminal: use the installed <code>pgs login</code>, <code>pgs models</code> and <code>pgs configure --model MODEL_ID</code> commands, then restart the studio. The controls playground is ready to try.</p>
+        <form id="composer">
+          <label class="sr-only" for="idea">Your game idea</label>
+          <textarea id="idea" placeholder="A frog who delivers pizza on the moon…" rows="2" maxlength="1200"></textarea>
+          <div class="actions">
+            <button type="button" data-voice-intent="talk" aria-pressed="false">Talk &amp; build</button>
+            <button class="primary" type="button" data-voice-intent="build" aria-pressed="false">Make a game <span aria-hidden="true">↗</span></button>
+            <button class="microphone-button" id="mic" type="button" aria-pressed="false" aria-label="Dictate a game idea" title="Dictate a game idea" hidden><span class="microphone-icon" aria-hidden="true"></span></button>
+            <button id="send-idea" type="submit" hidden>Send</button>
+          </div>
+          <div class="voice-options">
+            <label><input type="checkbox" id="read-aloud"> Read replies aloud</label>
+            <span id="voice-status" aria-live="polite">Voice is sent to OpenAI to turn it into text.</span>
+          </div>
+        </form>
+      </section>
+    </div>
+    <section class="panel board" id="ideas" hidden>
+      <div class="section-head"><span class="label">PLAYTEST NOTES</span>
+        <label class="switch"><input id="auto" type="checkbox"> Keep building in the background</label>
+      </div>
+      <h2>Idea board<span>.</span></h2>
+      <p class="hint">Pick what goes first. The rest of your ideas stay here.</p>
+      <ul id="backlog"></ul>
+      <details id="team-panel">
+        <summary>Development team</summary>
+        <form id="team-form">
+          <label for="team-game">Game and build</label>
+          <select id="team-game" required></select>
+          <label for="team-role">Specialist</label>
+          <input id="team-role" list="team-roles" value="playtester" maxlength="48" required>
+          <datalist id="team-roles"></datalist>
+          <label for="team-goal">What should they accomplish?</label>
+          <textarea id="team-goal" rows="3" maxlength="6000" required
+            placeholder="Follow the first ladder down and climb back up. Capture anything that blocks the return trip."></textarea>
+          <button class="primary" type="submit">Assign goal</button>
+        </form>
+        <p id="team-status" role="status"></p>
+        <ul id="team-tasks" aria-label="Specialist tasks"></ul>
+        <section id="team-report" hidden aria-label="Specialist report"></section>
+        <section id="team-checks" hidden aria-label="Game test results">
+          <h3>Game test results</h3>
+          <section id="team-check-detail" aria-label="Selected test report" hidden></section>
+          <ul id="team-check-list"></ul>
+        </section>
+      </details>
+      <h3>Project activity</h3>
+      <ul id="native-jobs" aria-live="polite"></ul>
+      <h3>Build history</h3>
+      <ul id="history"></ul>
+    </section>
+  </main>
+</body>
+</html>
