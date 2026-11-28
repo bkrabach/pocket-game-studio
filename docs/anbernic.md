@@ -42,3 +42,7 @@ Before manual recovery, stop maker work and make a consistent backup of the comp
 The source entry point is `python3 anbernic/install.py`, run as root by the stock Apps launcher. `--card` selects a mounted game card with `Roms/APPS`; `--size-mib` accepts 1024–3584 MiB for a new volume. It never resizes an existing image. The mounted installation lives at `/mnt/pocket-game-studio`; the studio service binds to loopback port 17672. It uses the dedicated `pgstudio` account for maker tools and native UI. The display guardian alone owns privileged display and stock-volume operations.
 
 The small boot hook mounts the studio image and starts services. It does not configure SSH, Tailscale, Slack or remote network access. Standard model-service authentication remains with the official client.
+
+### Remote visual inspection
+
+For an explicit local visual test, run `python3 anbernic/inspect.py --seconds 30 -- <inspection-command>` from the installed source as the studio account. The guardian wakes both screens only with the lid open and no competing display owner. It blanks them at the fixed deadline or if the requesting process exits; a retry does not extend the lease. Physical activity gives control back to the player. Ordinary builds and remote traffic never wake the screens. Existing predecessor guardians may need a coordinated replacement before they support this operation; never run two guardians against the same displays. This cannot wake an OS suspended by a closed lid.

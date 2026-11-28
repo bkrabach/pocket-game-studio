@@ -28,6 +28,7 @@ try:
     from event_clock import set_monotonic_clock, event_timestamp
     from stock_volume import StockVolumeState
     from offscreen_render import OffscreenRender
+    from visible_test import VisibleTest
     from display_boot_recovery import BootDisplayRecovery
 except ImportError:
     from .screen_hardware import ScreenHardware
@@ -35,6 +36,7 @@ except ImportError:
     from .event_clock import set_monotonic_clock, event_timestamp
     from .stock_volume import StockVolumeState
     from .offscreen_render import OffscreenRender
+    from .visible_test import VisibleTest
     from .display_boot_recovery import BootDisplayRecovery
 
 
@@ -203,6 +205,7 @@ class Guardian:
         self.was_closed = False
         self.render = OffscreenRender(hardware, clock=clock, state_path=self.directory / 'render-owners.json',
                                       boot_id=self.boot_id)
+        self.inspection = VisibleTest(hardware, clock=clock, state_path=self.directory / "inspection-owners.json", boot_id=self.boot_id)
         self._load()
 
     @staticmethod
@@ -262,6 +265,7 @@ class Guardian:
                 # lid-close sample without converting old queued input to now.
                 self.invalid_before = now
                 self.guard.last_user_activity = None
+                self.inspection.end(relinquish=bool(self.owner_probe()), reason="system_suspend")
                 self.render.end(relinquish=bool(self.owner_probe()),
                                 reason="clock_uncertain" if offset is None else "system_suspend")
                 if offset is not None:
@@ -277,12 +281,16 @@ class Guardian:
             self.was_closed = closed
             self.external_owner = self.owner_probe()
             self.render.tick(self.guard.last_user_activity, self.external_owner)
+            self.inspection.tick(self.guard.last_user_activity, self.external_owner)
             if self.external_owner:
                 # A separate emulator may own an exclusive input grab. Missing
                 # observer events is not evidence that its player is idle.
                 visible = not self.hardware.is_blank()
                 self.guard.visible = visible
                 self.guard.reason = "Stock emulator owns screen power; idle protection resumes after exit"
+            elif self.inspection.status():
+                visible = self.guard.visible = not self.hardware.is_blank()
+                self.guard.reason = "Bounded remote display inspection"
             else:
                 try:
                     visible = self.guard.tick(now)
@@ -390,6 +398,16 @@ class Guardian:
             # Fixed sysfs I/O only. Volume never renews a physical activity
             # deadline, wakes a screen, or runs Pulse on this policy thread.
             return self.volume_state.dispatch(message)
+        if action in ('inspection/begin', 'inspection/end'):
+            if type(peer_pid) is not int or peer_pid <= 0:
+                raise ValueError('Inspection requires a local process identity')
+            self.tick()
+            if action == 'inspection/begin':
+                if self.suspend_clock_uncertain or self.render.status():
+                    raise ValueError('Another render operation or uncertain clock prevents inspection')
+                return self.inspection.begin(message.get('id'), message.get('seconds'), peer_pid,
+                                             self.guard.last_user_activity, self.external_owner)
+            return {'ended': self.inspection.end(message.get('id'), peer_pid)}
         if action in ('render/begin', 'render/end'):
             if type(peer_pid) is not int or peer_pid <= 0:
                 raise ValueError('Render testing requires a local process identity')
@@ -408,6 +426,7 @@ class Guardian:
                 raise ValueError("Stock emulator currently owns screen power")
             self.invalid_before = self.clock()
             self.guard.last_user_activity = None
+            self.inspection.end(reason="explicit_blank")
             self.hardware.blank()
             self.persist()
         elif action == "wake":
@@ -420,6 +439,7 @@ class Guardian:
         return {**self.hardware.status(), "visible": self.guard.visible, "reason": self.guard.reason,
                 "last_user_activity": self.guard.last_user_activity,
                 "protection_error": self.error, "last_error": self.last_error,
+                "inspection_lease": self.inspection.status(),
                 "render_lease": self.render.status(),
                 "last_render_end": self.render.last_end,
                 "render_cleanup_pending": self.render.cleanup_pending,
