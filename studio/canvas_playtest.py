@@ -7,6 +7,7 @@ import tempfile
 import time
 
 from play_session import PlaySession
+from handheld.browser_storage import browser_scratch_root
 
 
 def game_is_playing():
@@ -26,8 +27,10 @@ def game_is_playing():
 
 
 def run_canvas_check(command, track):
-    if not Path("/run/pocket-game-studio-game-power").is_dir():
-        return subprocess.run(command, text=True, capture_output=True, timeout=34)
+    # Browser profiles are disposable. Card-backed TMPDIR makes Chromium startup
+    # contend with build writes and can exceed its startup deadline. Keep this
+    # small, bounded scratch job in firmware RAM when enough space is available.
+    scratch = browser_scratch_root()
 
     while True:
         if game_is_playing():
@@ -35,7 +38,7 @@ def run_canvas_check(command, track):
             while game_is_playing():
                 time.sleep(.35)
         track("Playtesting on the handheld")
-        with tempfile.TemporaryDirectory(prefix="pocket-check-") as profile:
+        with tempfile.TemporaryDirectory(prefix="pocket-check-", dir=scratch) as profile:
             environment = dict(os.environ, TMPDIR=profile, POCKET_MANAGED_PLAYTEST="1")
             with subprocess.Popen(command, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                   start_new_session=True, env=environment) as child:

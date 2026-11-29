@@ -16,6 +16,10 @@ spec.loader.exec_module(module)
 
 
 class HandheldInstallerTests(unittest.TestCase):
+    def test_installer_modules_do_not_shadow_python_standard_library(self):
+        names = {p.stem for p in (ROOT / "anbernic").glob("*.py")}
+        self.assertFalse(names & sys.stdlib_module_names)
+
     def test_group_membership_is_idempotent_and_preserves_other_accounts(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / 'group'
@@ -53,7 +57,44 @@ class HandheldInstallerTests(unittest.TestCase):
             target.mkdir()
             private = target / 'player-save'
             private.write_text('keep')
-            with patch.object(module, 'MOUNT', target), patch.object(os.path, 'ismount', return_value=True):
+            with patch.object(module, 'MOUNT', target), patch.object(os.path, 'ismount', return_value=True), patch.object(module, 'verify_volume_source'):
                 with self.assertRaisesRegex(RuntimeError, 'not a Pocket'):
                     module.prepare_volume(card, 2048)
             self.assertEqual(private.read_text(), 'keep')
+
+    def test_mount_must_match_selected_image(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder); target = root / 'mounted'; target.mkdir()
+            info = root / 'mountinfo'
+            info.write_text(f'1 2 7:3 / {target.resolve()} rw - ext4 /dev/loop3 rw\n')
+            block = root / 'sys/loop3/loop'; block.mkdir(parents=True)
+            image = root / 'selected.ext4'
+            (block / 'backing_file').write_text(str(image))
+            with patch.object(module, 'MOUNT', target):
+                module.verify_volume_source(image, info, root / 'sys')
+                with self.assertRaisesRegex(RuntimeError, 'selected card'):
+                    module.verify_volume_source(root / 'another.ext4', info, root / 'sys')
+
+    def test_package_rejects_escape_and_links_and_keeps_helper_executable(self):
+        import io,tarfile
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder); archive=root/'package.tar'; stage=root/'stage'; stage.mkdir()
+            with tarfile.open(archive,'w') as out:
+                entry=tarfile.TarInfo('codex-resources/bwrap');entry.mode=0o755;entry.size=6
+                out.addfile(entry,io.BytesIO(b'helper'))
+            files=module.extract_package(archive,stage)
+            self.assertIn('codex-resources/bwrap',files)
+            self.assertTrue((stage/'codex-resources/bwrap').stat().st_mode & 0o100)
+            for name,kind in (('../escape',tarfile.REGTYPE),('link',tarfile.SYMTYPE)):
+                with tarfile.open(archive,'w') as out:
+                    entry=tarfile.TarInfo(name);entry.type=kind;entry.linkname='/outside';out.addfile(entry)
+                with self.assertRaisesRegex(RuntimeError,'Invalid path'):
+                    module.extract_package(archive,stage)
+            self.assertFalse((root/'escape').exists())
+
+    def test_unknown_guardian_record_never_executes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            state=Path(folder);(state/'supervisor.identity.json').write_text(json.dumps({'script':'/unrelated/service.py'}))
+            with patch.object(module.subprocess,'run') as run:
+                with self.assertRaises(RuntimeError): module.retire_owned_guardian(state)
+                run.assert_not_called()

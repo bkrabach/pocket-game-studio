@@ -68,6 +68,10 @@ class MakerTests(unittest.TestCase):
    restore_native_inputs=Mock(),native_confirm_context=None,library_version=None,project_status='',
    provider_status='',screen_browser_paused=False,reader_index=0,reader_page=0,library_archive=False,last_touch=None)
   a.__dict__.update(attrs);return a
+ def test_fresh_settings_focuses_connectable_provider(self):
+  a=self.app();a.view='settings';a.provider_task=None;a.provider_profile={}
+  with patch.dict(NS,providers=SimpleNamespace(LABELS={'chatgpt':'Codex subscription'})):
+   self.assertEqual(a.default_focus(),'provider:chatgpt')
  def turn(self,**changes):
   value={'id':'t7','intent':'edit','status':'waiting','target_version':7,'build_version':None,'native_project_id':'p',
          'text':'Clarify the ladder','reply':'An earlier reply','activity':['Checking traversal'],'created':2}

@@ -4,17 +4,28 @@ Checked on stock ARM64 Buildroot 2024.02 firmware on an Anbernic RG DS Plus, Nov
 
 ## Verified
 
-- Created a new, isolated ext4 studio volume on the game card without formatting or modifying existing games. Downloaded and checksum-verified official Node, Codex, Codex code-mode host and Constellation adapter releases on the handheld.
-- Ran the studio and its maker tools as the dedicated application account. Used a separate profile containing an existing device subscription login; no API credential was copied. The interactive first-time authorization flow still needs a separate fresh-account walkthrough.
+- Created a new, isolated ext4 studio volume on the game card without formatting or modifying existing games. Downloaded and checksum-verified official Node, the complete Codex package and Constellation adapter releases on the handheld.
+- Ran the studio and its maker tools as the dedicated application account. Repeated first-run setup in an empty profile through the native settings flow. The owner completed official device authorization on a separate device, live model discovery returned selectable models, and the native picker saved the chosen model. No API credential was used.
 - Through regular chat, generated an original Canvas game, tested it, inspected it, revised its controls, tested win/loss/restart behavior and published it to the new local library. All model-client, tool, build and game-test execution happened on the handheld. A development computer submitted the request and observed results; it did not build or serve the game. Internet access to the subscription service remains necessary.
 - Captured and inspected both native studio screens for home, My games and agent settings under a bounded rendering lease with both backlights off.
 - Launched the published game through the native My games path. The browser and game frame remained running, and the lower-screen menu opened. A subsequent explicit visible inspection captured gameplay on the upper screen and the menu on the lower screen. Input through the normal browser input bridge moved the player left and right and collected objects. Initial blank captures with outputs off were discarded. Physical button/touch verification of this new installation remains separate.
 - Verified visible-inspection expiry and requesting-process exit both automatically blanked the physical displays.
 - Started and stopped the new public display guardian independently; both outputs stayed off, both backlights were zero, and no protection error was reported. Restored the existing installation's guardian afterward.
-- Stopped and restarted the new studio service. Its library and configured subscription remained available.
+- Rebooted the full operating system. The studio started automatically, three library inventories and all original save hashes matched their pre-reboot records, and the newly authorized subscription still returned the saved model in its live list.
+- Launched the freshly generated game after reboot, captured both screens, exercised movement through the normal game input bridge and opened the lower-screen menu, muted.
+- Ran the packaged two-screen installer and reinstallation path. Its completion button was activated programmatically, not counted as a physical-control test. Verified that updating an immutable application release retires its old display guardian before activating the next one.
+- Verified native workspace command execution and file write/read through the newly signed-in agent. The installer now retains the complete official Codex package, including its workspace helpers and third-party notices.
 - Rechecked the original installation: all saved-file hashes and the complete build records matched their pre-install backups; its database integrity check passed.
-- Passed 143 automated tests, including touchscreen event handling, feedback routing, volume handling, display protection, installer cache checks and account-group preservation.
+- Passed 150 automated tests, including touchscreen event handling, feedback routing, volume handling, display protection, installer cache checks and account-group preservation.
 
 ## Remaining qualification
 
-Complete physical controls and touch checks, walk through first-time device authorization from the installer UI, and test a full OS reboot. Broader firmware, hardware, engine and account combinations remain outside this preview's verified scope. The installer does not bundle a native game engine; Canvas is the qualified standalone build path. Native engine installation and export requirements remain project-specific.
+Complete the physical buttons, touchscreen and hardware-volume check on the updated installation. The earlier timed window received no physical input, so it is not counted as a pass. Broader firmware, hardware, engine and account combinations remain outside this preview's verified scope. The installer does not bundle a native game engine; Canvas is the qualified standalone build path. Native engine installation and export requirements remain project-specific.
+
+## Issues found and corrected
+
+- Renamed a display helper that shadowed a Python standard-library module.
+- Replaced individually selected Codex executables with the complete official package, and checked executable access as the application user.
+- Moved disposable browser profiles to temporary memory when space permits, reducing observed startup time from roughly ten seconds on the card to roughly two seconds. Games and saves remain persistent.
+- Bound updates to the selected card image and retired the exact recorded display-service release during application switches.
+- Gave the first-run provider button controller focus, and versioned installer source directories so updates do not retain obsolete helper files in the new package.

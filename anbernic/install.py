@@ -22,10 +22,8 @@ ROOT = Path(__file__).resolve().parents[1]
 MOUNT = Path('/mnt/pocket-game-studio')
 USER = 'pgstudio'
 PACKAGES = {
-    'codex': ('https://github.com/openai/codex/releases/download/rust-v0.171.0/codex-aarch64-unknown-linux-musl.tar.gz',
-              'bcf50b836385e51bd2976ab2bbe92b1b08a1cbe37712eb8dbe378aa78d24871c', 'codex-aarch64-unknown-linux-musl'),
-    'codex-code-mode-host': ('https://github.com/openai/codex/releases/download/rust-v0.171.0/codex-code-mode-host-aarch64-unknown-linux-musl.tar.gz',
-                             '7669c881b78669b5f13ddb99996b5cef3fb10dab5b69f43be31d19e82e9cd62b', 'codex-code-mode-host-aarch64-unknown-linux-musl'),
+    'codex-package': ('https://github.com/openai/codex/releases/download/rust-v0.171.0/codex-package-aarch64-unknown-linux-musl.tar.gz',
+                      'd8c43bee6cf11b01eb18b95f4d7961092bc40228180808859e70dabb7784c1c9', None),
     'node': ('https://nodejs.org/dist/v22.22.0/node-v22.22.0-linux-arm64.tar.xz',
              '1bf1eb9ee63ffc4e5d324c0b9b62cf4a289f44332dfef9607cea1a0d9596ba6f', 'node-v22.22.0-linux-arm64/bin/node'),
     'adapter': ('https://github.com/microsoft/amplifier-constellation-instance/releases/download/v0.22.17/codex-app-server-adapter.pyz',
@@ -53,8 +51,23 @@ def preflight(card, size):
             raise RuntimeError('Required firmware component is missing: ' + command)
     if not (card / 'Roms/APPS').is_dir() or not os.path.ismount(card):
         raise RuntimeError('Choose the mounted game card containing Roms/APPS.')
-    if not 1024 <= size <= 3584:
-        raise RuntimeError('Choose 1024–3584 MiB; FAT32 image files must remain below 4 GiB.')
+    if not 1536 <= size <= 3584:
+        raise RuntimeError('Choose 1536–3584 MiB; FAT32 image files must remain below 4 GiB.')
+
+
+def verify_volume_source(image, mountinfo=Path('/proc/self/mountinfo'), sysroot=Path('/sys/class/block')):
+    for line in mountinfo.read_text().splitlines():
+        fields, _, filesystem = line.partition(' - ')
+        values = fields.split()
+        mounted = values[4].replace('\\040', ' ').replace('\\011', '\t').replace('\\134', '\\') if len(values) > 4 else ''
+        if mounted != str(MOUNT.resolve()): continue
+        source = filesystem.split()[1] if len(filesystem.split()) > 1 else ''
+        device = Path(source).name
+        if not device.startswith('loop') or not device[4:].isdigit(): break
+        backing = (sysroot / device / 'loop/backing_file').read_text().strip()
+        if Path('/' + backing.lstrip('/')).resolve() == image.resolve(): return
+        break
+    raise RuntimeError('The studio mount is not backed by the selected card image; no installation files were changed.')
 
 
 def prepare_volume(card, size):
@@ -83,6 +96,7 @@ def prepare_volume(card, size):
         if any(MOUNT.iterdir()):
             raise RuntimeError('The studio mount directory is not empty; refusing to cover existing files.')
         subprocess.run(['mount', '-o', 'loop,nodev,nosuid,noatime', str(image), str(MOUNT)], check=True)
+    verify_volume_source(image)
     marker = MOUNT / 'installation.json'
     if marker.exists():
         if json.loads(marker.read_text()).get('product') != 'Pocket Game Studio':
@@ -129,6 +143,84 @@ def install_binary(name, cache, destination):
     temporary.replace(destination)
 
 
+def install_codex_package(cache):
+    destination = MOUNT / 'providers/codex/packages' / PACKAGES['codex-package'][1][:16]
+    receipt = cache / 'codex-package.installed.json'
+    saved = json.loads(receipt.read_text()) if receipt.exists() else {}
+    valid = saved.get('release_sha256') == PACKAGES['codex-package'][1] and saved.get('files') and all(
+        (destination / name).is_file() and digest(destination / name) == sha for name, sha in saved['files'].items())
+    if not valid:
+        if shutil.disk_usage(MOUNT).free < 900 * 1024**2:
+            raise RuntimeError('The complete Codex package needs 900 MiB of installation headroom. No games were removed.')
+        archive_path, _ = fetch('codex-package', cache)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=destination.parent) as scratch:
+            stage = Path(scratch) / 'package'; stage.mkdir()
+            manifest = extract_package(archive_path, stage)
+            for required in ('bin/codex', 'bin/codex-code-mode-host', 'bin/codex-exec-server', 'codex-resources/bwrap', 'codex-path/rg'):
+                if required not in manifest: raise RuntimeError('The official Codex package is incomplete.')
+            if destination.exists(): shutil.rmtree(destination)
+            stage.rename(destination)
+        receipt.write_text(json.dumps({'release_sha256': PACKAGES['codex-package'][1], 'files': manifest}))
+    destination.parent.chmod(0o755)
+    destination.chmod(0o755)
+    for directory in destination.rglob('*'):
+        if directory.is_dir(): directory.chmod(0o755)
+    for name, member in (('codex','bin/codex'), ('codex-code-mode-host','bin/codex-code-mode-host'),
+                         ('codex-exec-server','bin/codex-exec-server'), ('bwrap','codex-resources/bwrap'), ('rg','codex-path/rg')):
+        link = MOUNT / 'bin' / name
+        temporary = link.with_suffix('.new'); temporary.unlink(missing_ok=True)
+        temporary.symlink_to(destination / member); temporary.replace(link)
+    owner = pwd.getpwnam(USER)
+    def demote():
+        os.initgroups(USER, owner.pw_gid); os.setgid(owner.pw_gid); os.setuid(owner.pw_uid)
+    for name in ('codex', 'bwrap'):
+        subprocess.run([str(MOUNT / 'bin' / name), '--version'], check=True, timeout=30,
+                       preexec_fn=demote, cwd=MOUNT / 'data',
+                       env={**os.environ, 'HOME': str(MOUNT / 'data'), 'CODEX_HOME': str(MOUNT / 'providers/codex/private/.codex')})
+
+
+def extract_package(archive_path, stage):
+    manifest = {}; total = 0
+    with tarfile.open(archive_path) as archive:
+        for entry in archive:
+            path = Path(entry.name)
+            if path.is_absolute() or '..' in path.parts or not (entry.isdir() or entry.isfile()):
+                raise RuntimeError('Invalid path or link in dependency package.')
+            target = stage / path
+            if entry.isdir(): target.mkdir(parents=True, exist_ok=True); continue
+            total += entry.size
+            if total > 700 * 1024**2: raise RuntimeError('Dependency package exceeds its extraction bound.')
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with archive.extractfile(entry) as source, target.open('xb') as output: shutil.copyfileobj(source, output)
+            target.chmod(0o755 if entry.mode & 0o111 else 0o644)
+            manifest[str(path)] = digest(target)
+    return manifest
+
+
+def retire_owned_guardian(state=Path('/var/run/pocket-game-studio-display')):
+    record_path = state / 'supervisor.identity.json'
+    if not record_path.exists(): return
+    metadata = record_path.stat()
+    if metadata.st_uid != 0 or metadata.st_mode & 0o022:
+        raise RuntimeError('Display service identity is not owned privately by the installer.')
+    record = json.loads(record_path.read_text())
+    script = Path(record['script'])
+    try: relative = script.relative_to(MOUNT / 'releases')
+    except ValueError: raise RuntimeError('An unrelated display service owns the studio socket.')
+    if len(relative.parts) != 4 or relative.parts[1:] != ('studio','handheld','screen_guardian_service.py') or script.resolve() != script:
+        raise RuntimeError('Unexpected display service location.')
+    for path in (script, *script.parents):
+        stat = path.stat()
+        if stat.st_uid != 0 or stat.st_mode & 0o022:
+            raise RuntimeError('Display service source is not protected from application writes.')
+        if path == MOUNT: break
+    # Use the recorded immutable release, not the new current link. That service
+    # checks the PID, birth time and exact command before stopping its own child.
+    subprocess.run([sys.executable, str(script), 'stop'], check=True,
+                   env={**os.environ, 'POCKET_DISPLAY_STATE': str(state)})
+
+
 def install(card, size):
     preflight(card, size)
     boot_target = Path("/etc/init.d/S99pocket-game-studio")
@@ -162,7 +254,7 @@ def install(card, size):
             subprocess.run(['chown', '-R', f'{USER}:{USER}', str(MOUNT / name)], check=True)
             (MOUNT / name).chmod(0o700)
         cache = MOUNT / 'downloads'
-        for name in ('node', 'codex', 'codex-code-mode-host'):
+        for name in ('node',):
             destination = MOUNT / 'bin' / name
             receipt = cache / (name + '.installed.json')
             good = destination.is_file() and receipt.is_file() and json.loads(receipt.read_text()).get('sha256') == digest(destination) and json.loads(receipt.read_text()).get('release_sha256') == PACKAGES[name][1]
@@ -171,6 +263,7 @@ def install(card, size):
                 receipt.write_text(json.dumps({'sha256': digest(destination), 'release_sha256': PACKAGES[name][1]}))
             if name != 'codex-code-mode-host':
                 subprocess.run([str(destination), '--version'], check=True, timeout=30)
+        install_codex_package(cache)
         adapter_target = MOUNT / 'providers/codex/shared/codex-app-server-adapter.pyz'
         if not adapter_target.is_file() or digest(adapter_target) != PACKAGES['adapter'][1]:
             adapter, _ = fetch('adapter', cache)
@@ -201,6 +294,7 @@ def install(card, size):
         for path in destination.rglob('*'):
             path.chmod(0o755 if path.is_dir() else 0o644)
         destination.chmod(0o755)
+        retire_owned_guardian()
         pending = MOUNT / 'current.new'
         pending.unlink(missing_ok=True)
         pending.symlink_to(Path('releases') / release)

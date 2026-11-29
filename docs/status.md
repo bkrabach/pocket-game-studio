@@ -10,7 +10,7 @@ This public source preview extracts the reusable studio from a handheld developm
 | Projects | Native source, immutable versions, image inspection, history and portable export | Predictable storage quotas and fully qualified native packaging across engines |
 | Game testing | Canvas checks and project-owned commands, private-play integration | Reusable named check packs and discovery-oriented game testing |
 | Artwork | Original-byte import through the shared Codex adapter | Capability-dependent live checks on each supported account and host |
-| Hardware | Native two-screen launcher and card-backed Apps installer for qualified Anbernic firmware | Broader firmware/model coverage and further physical-input qualification |
+| Hardware | Native two-screen launcher and card-backed Apps installer for qualified Anbernic firmware | Physical-input qualification of the updated installer; broader firmware/model coverage |
 | Voice | Integration endpoint in source | Explicit transcription setup; subscription-only voice is not assumed |
 | Remote use | Local service and tool connection interfaces | Supported Companion/Slack installation and authenticated remote setup |
 | Sharing | Source history export | Game trading, family profiles and cooperative play |

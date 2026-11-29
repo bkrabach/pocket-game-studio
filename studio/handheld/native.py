@@ -24,6 +24,7 @@ import wave
 
 import sdl
 from browser_panel import FullscreenOutput
+from browser_storage import browser_scratch_root
 from controls import GameInputs, InputStream
 from native_session import NativeHandoff
 from input_ownership import InputOwnership
@@ -230,7 +231,7 @@ class Arcade:
         self.player = self.input_stream = self.player_output = None
         self.map_state = None
         self.browser_profile = tempfile.TemporaryDirectory(prefix="pocket-game-studio-player-",
-                                                           ignore_cleanup_errors=True)
+                                                           ignore_cleanup_errors=True, dir=browser_scratch_root())
         self.delivery = self.seen_latest = self.ready_version = None
         self.discard_audio = threading.Event()
         self.last_fetch = self.captured_at = 0
@@ -1653,7 +1654,8 @@ class Arcade:
             "menu": "resume", "activity": "back", "conversation": "back",
             "native_finish": "back", "native_update": "back",
             "game": "play_only", "manage": "back", "archive_confirm": "back", "rollback_confirm":"back",
-            "settings": f"provider:{self.provider_profile.get('active')}",
+            "settings": next((key for key in layout if key == f"provider:{self.provider_profile.get('active')}"),
+                             next((key for key in layout if key.startswith("provider:")), "back")),
             "provider": next((key for key in ("choose_model", "chatgpt_login", "copilot_token") if key in layout), "back"),
             "models": next((key for key in layout if key.startswith("model:")), "back"),
             "provider_login": "back",
